@@ -1,0 +1,63 @@
+package DbsystemTests;
+
+import DAO.JDBC.TrackDAOJdbc;
+import Entities.Genre;
+import Entities.Track;
+import DAO.Interfaces.TrackDAO;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+
+class DeleteTrackDAOTest {
+    private Connection mockConnection;
+    private PreparedStatement mockSelect;
+    private PreparedStatement mockInsert;
+    private ResultSet mockResultSet;
+
+    @BeforeEach
+    void setUp(){
+        mockConnection = mock(Connection.class);
+        mockSelect = mock(PreparedStatement.class);
+        mockInsert = mock(PreparedStatement.class);
+        mockResultSet = mock(ResultSet.class);
+    }
+
+    @Test
+    void delete_Track_In_DB_System_Success() throws SQLException {
+        when(mockConnection.prepareStatement(startsWith("SELECT"))).thenReturn(mockSelect);
+        when(mockConnection.prepareStatement(startsWith("DELETE"))).thenReturn(mockInsert);
+        when(mockSelect.executeQuery()).thenReturn(mockResultSet);
+        when(mockResultSet.next()).thenReturn(true);
+        TrackDAO dao = new TrackDAOJdbc(mockConnection);
+        Track track = new Track("around", "Хико", Genre.ZERO);
+
+        dao.deleteTrack(track);
+
+        verify(mockInsert).setString(1, track.getName());
+        verify(mockInsert).setString(2, track.getAuthor());
+    }
+
+    @Test
+    void delete_Track_In_DB_System_That_Not_Exist() throws SQLException {
+        when(mockConnection.prepareStatement(startsWith("SELECT"))).thenReturn(mockSelect);
+        when(mockConnection.prepareStatement(startsWith("INSERT"))).thenReturn(mockInsert);
+        when(mockSelect.executeQuery()).thenReturn(mockResultSet);
+        when(mockResultSet.next()).thenReturn(false);
+        TrackDAO dao = new TrackDAOJdbc(mockConnection);
+        Track track = new Track("around", "Хико", Genre.RAP);
+
+        dao.deleteTrack(track);
+
+        verify(mockInsert, never()).execute();
+
+    }
+
+}
